@@ -7,6 +7,97 @@
     yearEl.textContent = new Date().getFullYear();
   }
 
+  // Toast helper
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  const showToast = (message) => {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
+  };
+
+  // Light / Dark theme toggle (dark by default)
+  const themeBtn = document.getElementById('theme-toggle');
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const applyTheme = (theme) => {
+    document.documentElement.setAttribute('data-theme', theme);
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', theme === 'light' ? '#f6f8fb' : '#0a0d12');
+    }
+    if (themeBtn) {
+      themeBtn.setAttribute(
+        'aria-label',
+        theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'
+      );
+      themeBtn.setAttribute(
+        'title',
+        theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'
+      );
+    }
+  };
+
+  const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(currentTheme);
+
+  // Track last simulation data so canvas redraws cleanly on theme switch or resize
+  let lastSimState = null;
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      try {
+        localStorage.setItem('rt-theme', next);
+      } catch (_) {
+        // Ignore storage restrictions
+      }
+      if (lastSimState) {
+        drawConvergenceChart(lastSimState);
+      }
+    });
+  }
+
+  // One-click Copy Email button
+  const copyBtn = document.getElementById('copy-email-btn');
+  const copyLabel = document.getElementById('copy-email-label');
+  const emailAddress = 'rayan.takka@gmail.com';
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(emailAddress);
+          copied = true;
+        }
+      } catch (_) {
+        copied = false;
+      }
+      if (!copied) {
+        const temp = document.createElement('textarea');
+        temp.value = emailAddress;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          copied = document.execCommand('copy');
+        } catch (_) {
+          copied = false;
+        }
+        document.body.removeChild(temp);
+      }
+      copyBtn.classList.add('is-copied');
+      if (copyLabel) copyLabel.textContent = 'Copied';
+      showToast('Copied rayan.takka@gmail.com');
+      setTimeout(() => {
+        copyBtn.classList.remove('is-copied');
+        if (copyLabel) copyLabel.textContent = 'Copy';
+      }, 2000);
+    });
+  }
+
   // Scroll progress bar
   const progressBar = document.getElementById('scroll-progress-bar');
   const updateScrollProgress = () => {
@@ -61,7 +152,7 @@
     sections.forEach((sec) => navObserver.observe(sec));
   }
 
-  // Subtle pointer-follow spotlight sheen on dark surface cards
+  // Subtle pointer-follow spotlight sheen on surface cards
   const cards = document.querySelectorAll('.surface-card');
   cards.forEach((card) => {
     card.addEventListener('pointermove', (event) => {
@@ -71,11 +162,158 @@
     });
   });
 
-  // Brainteaser answer toggle
+  // =========================================================================
+  // Quant Brainteaser Deck + Live Monte Carlo Convergence Chart
+  // =========================================================================
+  const PUZZLES = [
+    {
+      topic: 'Probability · Markov Chain',
+      symbol: 'H',
+      solvedSymbol: '6',
+      simSymbol: 'HH',
+      question: 'What is the expected number of flips to get 2 heads in a row with a fair coin?',
+      sub: 'Set up the two-state recursion, then reveal the derivation or run a live 10,000-trial simulation.',
+      badge: 'E = 6 flips',
+      title: 'Two-State Markov Recursion',
+      theory: 6,
+      formatVal: (v) => `${v.toFixed(2)} flips`,
+      formatTheory: 'Theory: 6.00',
+      steps: [
+        'Let <span class="math-inline">E</span> be the expected flips from scratch, and <span class="math-inline">E₁</span> the expected additional flips given one Head.',
+        'From scratch, flip once: Tails resets to <span class="math-inline">E</span>, Heads moves to <span class="math-inline">E₁</span> → <span class="math-inline">E = 1 + ½E + ½E₁</span>.',
+        'From 1 Head, flip once: Heads finishes (0 left), Tails resets → <span class="math-inline">E₁ = 1 + ½(0) + ½E</span>.',
+        'Substituting gives <span class="math-inline">E = 3/2 + ¾E</span>, so <span class="math-inline">¼E = 3/2</span> and <span class="math-inline">E = 6</span>.'
+      ],
+      note: 'Generalization: for <span class="math-inline">n</span> consecutive heads on a fair coin, <span class="math-inline">Eₙ = 2ⁿ⁺¹ − 2</span>.',
+      runTrial: (record) => {
+        let flips = 0;
+        let streak = 0;
+        const seq = [];
+        while (streak < 2) {
+          flips++;
+          const head = Math.random() < 0.5;
+          if (record) seq.push(head ? 'H' : 'T');
+          streak = head ? streak + 1 : 0;
+        }
+        const sample = record
+          ? `Sample: ${seq.length > 12 ? `…${seq.slice(-12).join('·')}` : seq.join('·')} (${flips} flips)`
+          : '';
+        return { value: flips, sample };
+      }
+    },
+    {
+      topic: 'Optimal Stopping · Fair Die',
+      symbol: '🎲',
+      solvedSymbol: '4.25',
+      simSymbol: '4+',
+      question: 'You roll a fair 6-sided die up to 2 times. You may keep the first roll or forfeit it and take the second. What is the fair value of the game?',
+      sub: 'Compare the first roll against your continuation value, then verify with Monte Carlo.',
+      badge: 'E = 4.25',
+      title: 'Threshold Continuation Policy',
+      theory: 4.25,
+      formatVal: (v) => v.toFixed(2),
+      formatTheory: 'Theory: 4.25',
+      steps: [
+        'If you forfeit the first roll, your expected payoff on the second roll is <span class="math-inline">E[X₂] = (1+2+3+4+5+6)/6 = 3.5</span>.',
+        'Optimal rule: keep roll 1 whenever <span class="math-inline">X₁ ≥ 4</span>, and reroll whenever <span class="math-inline">X₁ ∈ {1, 2, 3}</span>.',
+        'Taking expectation across all 6 equally likely first rolls: <span class="math-inline">E = ⅙(3.5 + 3.5 + 3.5 + 4 + 5 + 6) = 25.5 / 6 = 4.25</span>.'
+      ],
+      note: 'With 3 rolls allowed, keep <span class="math-inline">X₁ ≥ 5</span> (since <span class="math-inline">4.25</span> is the new continuation value) → <span class="math-inline">E₃ = 4.67</span>.',
+      runTrial: (record) => {
+        const r1 = 1 + Math.floor(Math.random() * 6);
+        if (r1 >= 4) {
+          return { value: r1, sample: record ? `Sample: Roll 1 = ${r1} → keep (${r1})` : '' };
+        }
+        const r2 = 1 + Math.floor(Math.random() * 6);
+        return { value: r2, sample: record ? `Sample: Roll 1 = ${r1} → reroll → ${r2}` : '' };
+      }
+    },
+    {
+      topic: 'Expectation · Coupon Collector',
+      symbol: 'Σ',
+      solvedSymbol: '14.7',
+      simSymbol: '6/6',
+      question: 'What is the expected number of rolls of a fair 6-sided die needed to see all 6 faces at least once?',
+      sub: 'Decompose into independent geometric waiting times, then check the convergence.',
+      badge: 'E = 14.7 rolls',
+      title: 'Linearity of Geometric Waiting Times',
+      theory: 14.7,
+      formatVal: (v) => `${v.toFixed(2)} rolls`,
+      formatTheory: 'Theory: 14.70',
+      steps: [
+        'After seeing <span class="math-inline">k</span> distinct faces, each roll hits an unseen face with probability <span class="math-inline">(6 − k)/6</span>.',
+        'The expected rolls for the next new face is <span class="math-inline">6 / (6 − k)</span> (mean of a Geometric random variable).',
+        'Summing across <span class="math-inline">k = 0…5</span>: <span class="math-inline">E = 6/6 + 6/5 + 6/4 + 6/3 + 6/2 + 6/1 = 1 + 1.2 + 1.5 + 2 + 3 + 6 = 14.7</span>.'
+      ],
+      note: 'In general for <span class="math-inline">n</span> equally likely coupons, <span class="math-inline">E = n · Hₙ ≈ n ln(n) + γn</span>.',
+      runTrial: (record) => {
+        let mask = 0;
+        let rolls = 0;
+        while (mask !== 63) {
+          rolls++;
+          mask |= 1 << Math.floor(Math.random() * 6);
+        }
+        return { value: rolls, sample: record ? `Sample: saw all 6 faces in ${rolls} rolls` : '' };
+      }
+    },
+    {
+      topic: 'Martingale · Gambler’s Ruin',
+      symbol: '±1',
+      solvedSymbol: '25%',
+      simSymbol: '1→4',
+      question: 'Starting at +1 on the integers, you step +1 or −1 with equal probability ½. What is the probability you reach +4 before hitting 0?',
+      sub: 'Apply the Optional Stopping Theorem to a symmetric random walk.',
+      badge: 'P = 25% (1/4)',
+      title: 'Optional Stopping on a Fair Martingale',
+      theory: 0.25,
+      formatVal: (v) => `${(v * 100).toFixed(2)}%`,
+      formatTheory: 'Theory: 25.00%',
+      steps: [
+        'Let <span class="math-inline">Xₜ</span> be your position after <span class="math-inline">t</span> steps, and <span class="math-inline">τ</span> the first time <span class="math-inline">Xₜ ∈ {0, 4}</span>.',
+        'Because each step has mean 0 and <span class="math-inline">Xₜ</span> is bounded on <span class="math-inline">[0, 4]</span>, Optional Stopping gives <span class="math-inline">E[X_τ] = X₀ = 1</span>.',
+        'On the other hand, <span class="math-inline">E[X_τ] = 4·p + 0·(1 − p) = 4p</span> → <span class="math-inline">4p = 1</span> → <span class="math-inline">p = 1/4 = 25%</span>.'
+      ],
+      note: 'In general, starting at <span class="math-inline">a</span> between <span class="math-inline">0</span> and <span class="math-inline">N</span>, the hitting probability of <span class="math-inline">N</span> is simply <span class="math-inline">a / N</span>.',
+      runTrial: (record) => {
+        let pos = 1;
+        let steps = 0;
+        while (pos > 0 && pos < 4) {
+          steps++;
+          pos += Math.random() < 0.5 ? 1 : -1;
+        }
+        const won = pos === 4 ? 1 : 0;
+        return {
+          value: won,
+          sample: record ? `Sample: reached ${pos} in ${steps} steps` : ''
+        };
+      }
+    }
+  ];
+
+  let activePuzzleIndex = 0;
+
+  const topicEl = document.getElementById('brainteaser-topic');
+  const questionEl = document.getElementById('brainteaser-question');
+  const subEl = document.getElementById('brainteaser-sub');
+  const coinEl = document.getElementById('brainteaser-coin');
+  const counterEl = document.getElementById('deck-counter');
+  const prevBtn = document.getElementById('deck-prev');
+  const nextBtn = document.getElementById('deck-next');
+
   const toggleBtn = document.getElementById('brainteaser-toggle');
   const toggleLabel = document.getElementById('brainteaser-toggle-label');
   const answerDrawer = document.getElementById('brainteaser-answer');
-  const coinEl = document.getElementById('brainteaser-coin');
+  const answerBadge = document.getElementById('answer-badge');
+  const answerTitle = document.getElementById('answer-title');
+  const answerSteps = document.getElementById('answer-steps');
+  const answerNote = document.getElementById('answer-note');
+
+  const simBtn = document.getElementById('brainteaser-simulate');
+  const simPanel = document.getElementById('brainteaser-sim-panel');
+  const simMetric = document.getElementById('brainteaser-sim-metric');
+  const simSeq = document.getElementById('brainteaser-sim-seq');
+  const simTheoryLabel = document.getElementById('sim-theory-label');
+  const simCanvas = document.getElementById('sim-chart');
 
   const spinCoin = (faceText) => {
     if (!coinEl) return;
@@ -85,56 +323,233 @@
     if (faceText) {
       setTimeout(() => {
         coinEl.textContent = faceText;
-      }, 280);
+      }, 260);
     }
   };
 
+  const renderPuzzle = (index) => {
+    const p = PUZZLES[index];
+    if (!p) return;
+
+    if (topicEl) topicEl.textContent = p.topic;
+    if (questionEl) questionEl.textContent = p.question;
+    if (subEl) subEl.textContent = p.sub;
+    if (coinEl) coinEl.textContent = p.symbol;
+    if (counterEl) counterEl.textContent = `${index + 1} / ${PUZZLES.length}`;
+
+    if (answerBadge) answerBadge.textContent = p.badge;
+    if (answerTitle) answerTitle.textContent = p.title;
+    if (answerSteps) {
+      answerSteps.innerHTML = p.steps.map((s) => `<p>${s}</p>`).join('');
+    }
+    if (answerNote) answerNote.innerHTML = p.note;
+
+    // Reset open drawer & previous simulation when changing puzzle
+    if (answerDrawer) answerDrawer.classList.remove('is-open');
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+    if (toggleLabel) toggleLabel.textContent = 'Reveal Answer';
+    if (simPanel) simPanel.classList.remove('is-visible');
+    lastSimState = null;
+  };
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      activePuzzleIndex = (activePuzzleIndex - 1 + PUZZLES.length) % PUZZLES.length;
+      renderPuzzle(activePuzzleIndex);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      activePuzzleIndex = (activePuzzleIndex + 1) % PUZZLES.length;
+      renderPuzzle(activePuzzleIndex);
+    });
+  }
+
   if (toggleBtn && answerDrawer) {
     toggleBtn.addEventListener('click', () => {
+      const p = PUZZLES[activePuzzleIndex];
       const isOpen = answerDrawer.classList.toggle('is-open');
       toggleBtn.setAttribute('aria-expanded', String(isOpen));
       if (toggleLabel) {
         toggleLabel.textContent = isOpen ? 'Hide Answer' : 'Reveal Answer';
       }
-      spinCoin(isOpen ? '6' : 'H');
+      spinCoin(isOpen ? p.solvedSymbol : p.symbol);
     });
   }
 
-  // Live Monte Carlo coin-flip simulator (10,000 trials)
-  const simBtn = document.getElementById('brainteaser-simulate');
-  const simOutput = document.getElementById('brainteaser-sim-output');
-  const simMetric = document.getElementById('brainteaser-sim-metric');
-  const simSeq = document.getElementById('brainteaser-sim-seq');
+  // HiDPI Canvas Convergence Sparkline
+  function drawConvergenceChart(state) {
+    if (!simCanvas || !state) return;
+    const ctx = simCanvas.getContext('2d');
+    if (!ctx) return;
 
-  if (simBtn && simOutput && simMetric && simSeq) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = simCanvas.clientWidth || 520;
+    const height = simCanvas.clientHeight || 132;
+    simCanvas.width = Math.round(width * dpr);
+    simCanvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim() || '#38bdf8';
+    const emerald = styles.getPropertyValue('--emerald').trim() || '#34d399';
+    const muted = styles.getPropertyValue('--text-muted').trim() || '#6b788b';
+    const gridColor = styles.getPropertyValue('--border').trim() || 'rgba(255,255,255,0.08)';
+
+    const { points, theory } = state;
+    const padL = 44;
+    const padR = 14;
+    const padT = 16;
+    const padB = 24;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    let minY = theory;
+    let maxY = theory;
+    points.forEach((pt) => {
+      if (pt.mean < minY) minY = pt.mean;
+      if (pt.mean > maxY) maxY = pt.mean;
+    });
+    const span = Math.max(maxY - minY, theory * 0.25, 0.08);
+    const yLow = minY - span * 0.18;
+    const yHigh = maxY + span * 0.18;
+
+    const xFor = (i) => padL + (i / (points.length - 1)) * plotW;
+    const yFor = (val) => padT + (1 - (val - yLow) / (yHigh - yLow)) * plotH;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Subtle horizontal grid lines
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach((f) => {
+      const y = padT + plotH * f;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(width - padR, y);
+      ctx.stroke();
+    });
+
+    // Theoretical value dashed reference line
+    const yTheory = yFor(theory);
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = emerald;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(padL, yTheory);
+    ctx.lineTo(width - padR, yTheory);
+    ctx.stroke();
+    ctx.restore();
+
+    // Soft area fill under running mean curve
+    ctx.beginPath();
+    points.forEach((pt, i) => {
+      const x = xFor(i);
+      const y = yFor(pt.mean);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(xFor(points.length - 1), padT + plotH);
+    ctx.lineTo(xFor(0), padT + plotH);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, `${accent}33`);
+    grad.addColorStop(1, `${accent}00`);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Running mean curve
+    ctx.beginPath();
+    points.forEach((pt, i) => {
+      const x = xFor(i);
+      const y = yFor(pt.mean);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // End dot
+    const lastPt = points[points.length - 1];
+    ctx.beginPath();
+    ctx.arc(xFor(points.length - 1), yFor(lastPt.mean), 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    // Axis labels (skip top/bottom ticks if too close to theoretical label)
+    ctx.font = '10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const fmtTick = (v) => (theory < 1 ? `${(v * 100).toFixed(0)}%` : v.toFixed(1));
+    const yTheoryClamped = Math.min(Math.max(yTheory, padT + 10), padT + plotH - 10);
+
+    ctx.fillStyle = muted;
+    if (Math.abs(yTheoryClamped - (padT + 4)) > 14) {
+      ctx.fillText(fmtTick(yHigh), padL - 6, padT + 4);
+    }
+    if (Math.abs(yTheoryClamped - (padT + plotH - 2)) > 14) {
+      ctx.fillText(fmtTick(yLow), padL - 6, padT + plotH - 2);
+    }
+
+    ctx.fillStyle = emerald;
+    ctx.fillText(fmtTick(theory), padL - 6, yTheoryClamped);
+
+    ctx.fillStyle = muted;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('N=10', padL, padT + plotH + 6);
+    ctx.textAlign = 'center';
+    ctx.fillText('N=300', padL + plotW * 0.5, padT + plotH + 6);
+    ctx.textAlign = 'right';
+    ctx.fillText('N=10,000', width - padR, padT + plotH + 6);
+  }
+
+  if (simBtn && simPanel && simMetric && simSeq) {
     simBtn.addEventListener('click', () => {
+      const p = PUZZLES[activePuzzleIndex];
       const trials = 10000;
-      let totalFlips = 0;
-      let sampleSequence = [];
+      const sampleCount = 72;
+      const checkpoints = new Set();
+      for (let i = 0; i < sampleCount; i++) {
+        const n = Math.round(10 * Math.pow(trials / 10, i / (sampleCount - 1)));
+        checkpoints.add(Math.min(trials, Math.max(10, n)));
+      }
+      checkpoints.add(trials);
 
-      for (let t = 0; t < trials; t++) {
-        let flips = 0;
-        let streak = 0;
-        const recordSample = t === 0;
-        while (streak < 2) {
-          flips++;
-          const isHead = Math.random() < 0.5;
-          if (recordSample) sampleSequence.push(isHead ? 'H' : 'T');
-          streak = isHead ? streak + 1 : 0;
+      let sum = 0;
+      let sampleText = '';
+      const points = [];
+
+      for (let t = 1; t <= trials; t++) {
+        const res = p.runTrial(t === 1);
+        sum += res.value;
+        if (t === 1) sampleText = res.sample;
+        if (checkpoints.has(t)) {
+          points.push({ n: t, mean: sum / t });
         }
-        totalFlips += flips;
       }
 
-      const avg = (totalFlips / trials).toFixed(2);
-      const preview =
-        sampleSequence.length > 14
-          ? `… ${sampleSequence.slice(-14).join('·')} (${sampleSequence.length} flips)`
-          : `${sampleSequence.join('·')} (${sampleSequence.length} flips)`;
+      const finalMean = sum / trials;
+      simMetric.textContent = `Mean: ${p.formatVal(finalMean)} (10,000 trials)`;
+      simSeq.textContent = sampleText;
+      if (simTheoryLabel) simTheoryLabel.textContent = p.formatTheory;
 
-      simMetric.textContent = `Mean: ${avg} flips (10,000 trials)`;
-      simSeq.textContent = `Sample run: ${preview}`;
-      simOutput.classList.add('is-visible');
-      spinCoin('HH');
+      simPanel.classList.add('is-visible');
+      lastSimState = { points, theory: p.theory };
+      requestAnimationFrame(() => drawConvergenceChart(lastSimState));
+      spinCoin(p.simSymbol);
     });
   }
+
+  window.addEventListener('resize', () => {
+    if (lastSimState) {
+      drawConvergenceChart(lastSimState);
+    }
+  });
+
+  renderPuzzle(0);
 })();
