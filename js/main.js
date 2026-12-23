@@ -41,61 +41,66 @@
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
   applyTheme(currentTheme);
 
-  // Track last simulation data so canvas redraws cleanly on theme switch or resize
+  // Track last simulation data & quoting redraw hook for theme switch / resize
   let lastSimState = null;
+  let redrawQuotingChart = null;
+
+  const toggleTheme = (announce) => {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    try {
+      localStorage.setItem('rt-theme', next);
+    } catch (_) {
+      // Ignore storage restrictions
+    }
+    if (lastSimState) drawConvergenceChart(lastSimState);
+    if (redrawQuotingChart) redrawQuotingChart();
+    if (announce) showToast(`Switched to ${next} mode`);
+  };
 
   if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      applyTheme(next);
-      try {
-        localStorage.setItem('rt-theme', next);
-      } catch (_) {
-        // Ignore storage restrictions
-      }
-      if (lastSimState) {
-        drawConvergenceChart(lastSimState);
-      }
-    });
+    themeBtn.addEventListener('click', () => toggleTheme(false));
   }
 
   // One-click Copy Email button
   const copyBtn = document.getElementById('copy-email-btn');
   const copyLabel = document.getElementById('copy-email-label');
   const emailAddress = 'rayan.takka@gmail.com';
-  if (copyBtn) {
-    copyBtn.addEventListener('click', async () => {
-      let copied = false;
+  const copyEmail = async () => {
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(emailAddress);
+        copied = true;
+      }
+    } catch (_) {
+      copied = false;
+    }
+    if (!copied) {
+      const temp = document.createElement('textarea');
+      temp.value = emailAddress;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(emailAddress);
-          copied = true;
-        }
+        copied = document.execCommand('copy');
       } catch (_) {
         copied = false;
       }
-      if (!copied) {
-        const temp = document.createElement('textarea');
-        temp.value = emailAddress;
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.select();
-        try {
-          copied = document.execCommand('copy');
-        } catch (_) {
-          copied = false;
-        }
-        document.body.removeChild(temp);
-      }
-      copyBtn.classList.add('is-copied');
-      if (copyLabel) copyLabel.textContent = 'Copied';
-      showToast('Copied rayan.takka@gmail.com');
-      setTimeout(() => {
-        copyBtn.classList.remove('is-copied');
-        if (copyLabel) copyLabel.textContent = 'Copy';
-      }, 2000);
-    });
+      document.body.removeChild(temp);
+    }
+    if (copyBtn) copyBtn.classList.add('is-copied');
+    if (copyLabel) copyLabel.textContent = 'Copied';
+    showToast('Copied rayan.takka@gmail.com');
+    setTimeout(() => {
+      if (copyBtn) copyBtn.classList.remove('is-copied');
+      if (copyLabel) copyLabel.textContent = 'Copy';
+    }, 2000);
+  };
+
+  if (copyBtn) {
+    copyBtn.addEventListener('click', copyEmail);
   }
 
   // Scroll progress bar
@@ -545,10 +550,442 @@
     });
   }
 
-  window.addEventListener('resize', () => {
-    if (lastSimState) {
-      drawConvergenceChart(lastSimState);
+  // =========================================================================
+  // Interactive RFQ Quoting Intuition (Textbook Logistic Hit-Rate vs Edge)
+  // =========================================================================
+  const quotingCanvas = document.getElementById('quoting-chart');
+  const toxSlider = document.getElementById('slider-toxicity');
+  const skewSlider = document.getElementById('slider-skew');
+  const toxValEl = document.getElementById('val-toxicity');
+  const skewValEl = document.getElementById('val-skew');
+  const kpiSpreadEl = document.getElementById('kpi-opt-spread');
+  const kpiHitEl = document.getElementById('kpi-hit-rate');
+  const kpiEdgeEl = document.getElementById('kpi-exp-edge');
+  const quotingResetBtn = document.getElementById('quoting-reset');
+
+  const hitRate = (s) => 1 / (1 + Math.exp(0.55 * (s - 4.0)));
+
+  const renderQuotingWidget = () => {
+    if (!quotingCanvas || !toxSlider || !skewSlider) return;
+    const ctx = quotingCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const c = parseFloat(toxSlider.value);
+    const skew = parseFloat(skewSlider.value);
+
+    if (toxValEl) toxValEl.textContent = `${c.toFixed(2)} bps`;
+    if (skewValEl) skewValEl.textContent = `${skew >= 0 ? '+' : ''}${skew.toFixed(2)} bps`;
+
+    const sMin = -1;
+    const sMax = 11;
+    const steps = 240;
+    const xs = [];
+    const ps = [];
+    const us = [];
+
+    let bestIdx = 0;
+    let bestU = -Infinity;
+    let maxU = 0.5;
+
+    for (let i = 0; i <= steps; i++) {
+      const s = sMin + (i / steps) * (sMax - sMin);
+      const p = hitRate(s);
+      const u = (s - c + skew) * p;
+      xs.push(s);
+      ps.push(p);
+      us.push(u);
+      if (u > bestU) {
+        bestU = u;
+        bestIdx = i;
+      }
+      if (u > maxU) maxU = u;
     }
+
+    const optS = xs[bestIdx];
+    const optP = ps[bestIdx];
+
+    if (kpiSpreadEl) kpiSpreadEl.textContent = `${optS >= 0 ? '+' : ''}${optS.toFixed(2)} bps`;
+    if (kpiHitEl) kpiHitEl.textContent = `${(optP * 100).toFixed(1)}%`;
+    if (kpiEdgeEl) kpiEdgeEl.textContent = `${bestU >= 0 ? '+' : ''}${bestU.toFixed(2)} bps`;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = quotingCanvas.clientWidth || 560;
+    const height = quotingCanvas.clientHeight || 196;
+    quotingCanvas.width = Math.round(width * dpr);
+    quotingCanvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim() || '#38bdf8';
+    const emerald = styles.getPropertyValue('--emerald').trim() || '#34d399';
+    const muted = styles.getPropertyValue('--text-muted').trim() || '#6b788b';
+    const textPrimary = styles.getPropertyValue('--text-primary').trim() || '#f1f5f9';
+    const bgSurface = styles.getPropertyValue('--bg-surface').trim() || '#11161f';
+    const gridColor = styles.getPropertyValue('--border').trim() || 'rgba(255,255,255,0.08)';
+
+    const padL = 44;
+    const padR = 40;
+    const padT = 22;
+    const padB = 26;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    const uCeiling = Math.max(3.6, Math.ceil(maxU * 1.25));
+    const xForS = (s) => padL + ((s - sMin) / (sMax - sMin)) * plotW;
+    const yForU = (u) => padT + (1 - Math.max(0, u) / uCeiling) * plotH;
+    const yForP = (p) => padT + (1 - p) * plotH;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Subtle horizontal grid lines
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+      const y = padT + plotH * f;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(width - padR, y);
+      ctx.stroke();
+    });
+
+    // Hit-rate dashed curve p(s)
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const x = xForS(xs[i]);
+      const y = yForP(ps[i]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Expected edge area fill U(s) >= 0
+    ctx.beginPath();
+    let started = false;
+    let firstX = padL;
+    let lastX = padL;
+    for (let i = 0; i <= steps; i++) {
+      const x = xForS(xs[i]);
+      const y = yForU(us[i]);
+      if (us[i] >= 0) {
+        if (!started) {
+          ctx.moveTo(x, padT + plotH);
+          ctx.lineTo(x, y);
+          firstX = x;
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+        lastX = x;
+      }
+    }
+    if (started) {
+      ctx.lineTo(lastX, padT + plotH);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+      grad.addColorStop(0, `${emerald}36`);
+      grad.addColorStop(1, `${emerald}00`);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    // Expected edge curve U(s)
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const x = xForS(xs[i]);
+      const y = yForU(us[i]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = emerald;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Optimal quote vertical marker & dot
+    const optX = xForS(optS);
+    const optY = yForU(bestU);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = emerald;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(optX, padT);
+    ctx.lineTo(optX, padT + plotH);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(optX, optY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = emerald;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = bgSurface;
+    ctx.stroke();
+
+    // Inline s* pill label
+    const pillText = `s* = ${optS >= 0 ? '+' : ''}${optS.toFixed(1)} bps`;
+    ctx.font = '500 10.5px "JetBrains Mono", ui-monospace, monospace';
+    const textW = ctx.measureText(pillText).width;
+    const pillW = textW + 14;
+    const pillH = 20;
+    const pillX = Math.min(Math.max(optX - pillW / 2, padL + 4), width - padR - pillW - 4);
+    const pillY = Math.max(4, optY - 28);
+    ctx.fillStyle = bgSurface;
+    ctx.strokeStyle = emerald;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = textPrimary;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pillText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+    // Axis ticks (Left: Edge bps, Right: Hit Rate %, Bottom: Spread bps)
+    ctx.font = '10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = emerald;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${uCeiling.toFixed(1)}bp`, padL - 6, padT + 2);
+    ctx.fillStyle = muted;
+    ctx.fillText('0bp', padL - 6, padT + plotH);
+
+    ctx.fillStyle = accent;
+    ctx.textAlign = 'left';
+    ctx.fillText('100%', width - padR + 6, padT + 2);
+    ctx.fillStyle = muted;
+    ctx.fillText('0%', width - padR + 6, padT + plotH);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    [0, 2, 4, 6, 8, 10].forEach((tick) => {
+      ctx.fillText(`${tick}`, xForS(tick), padT + plotH + 7);
+    });
+  };
+
+  if (quotingCanvas && toxSlider && skewSlider) {
+    redrawQuotingChart = renderQuotingWidget;
+    toxSlider.addEventListener('input', renderQuotingWidget);
+    skewSlider.addEventListener('input', renderQuotingWidget);
+    if (quotingResetBtn) {
+      quotingResetBtn.addEventListener('click', () => {
+        toxSlider.value = '1';
+        skewSlider.value = '0';
+        renderQuotingWidget();
+      });
+    }
+    requestAnimationFrame(renderQuotingWidget);
+  }
+
+  // =========================================================================
+  // Command Palette (⌘K / Ctrl+K) & Keyboard Shortcuts
+  // =========================================================================
+  const cmdBackdrop = document.getElementById('cmd-backdrop');
+  const cmdInput = document.getElementById('cmd-input');
+  const cmdList = document.getElementById('cmd-list');
+  const cmdTrigger = document.getElementById('cmd-trigger');
+
+  const COMMANDS = [
+    {
+      label: 'Download / View Latest CV (PDF)',
+      hint: '/cv',
+      keywords: 'cv resume pdf download',
+      run: () => window.open('cv/', '_blank', 'noopener,noreferrer')
+    },
+    {
+      label: 'Copy Email (rayan.takka@gmail.com)',
+      hint: 'C',
+      keywords: 'email contact copy mail',
+      run: () => copyEmail()
+    },
+    {
+      label: 'Toggle Dark / Light Mode',
+      hint: 'T',
+      keywords: 'theme dark light mode appearance',
+      run: () => toggleTheme(true)
+    },
+    {
+      label: 'Jump to Experience',
+      hint: '#experience',
+      keywords: 'work bank of america barclays bnp sg',
+      run: () => document.getElementById('experience')?.scrollIntoView({ behavior: 'smooth' })
+    },
+    {
+      label: 'Jump to Education',
+      hint: '#education',
+      keywords: 'school centralesupelec m2mo eth zurich',
+      run: () => document.getElementById('education')?.scrollIntoView({ behavior: 'smooth' })
+    },
+    {
+      label: 'Jump to Skills & Interests',
+      hint: '#skills',
+      keywords: 'python kdb sql languages sports',
+      run: () => document.getElementById('skills')?.scrollIntoView({ behavior: 'smooth' })
+    },
+    {
+      label: 'Jump to RFQ Quoting Intuition',
+      hint: '#quoting',
+      keywords: 'market making spread hit rate skew toy',
+      run: () => document.getElementById('quoting')?.scrollIntoView({ behavior: 'smooth' })
+    },
+    {
+      label: 'Jump to Quant Brainteaser',
+      hint: '#brainteaser',
+      keywords: 'puzzle coin flip probability monte carlo',
+      run: () => document.getElementById('brainteaser')?.scrollIntoView({ behavior: 'smooth' })
+    },
+    {
+      label: 'Open LinkedIn Profile',
+      hint: '↗',
+      keywords: 'linkedin social profile',
+      run: () => window.open('https://www.linkedin.com/in/rayantakka', '_blank', 'noopener,noreferrer')
+    },
+    {
+      label: 'Open GitHub Profile',
+      hint: '↗',
+      keywords: 'github code repositories',
+      run: () => window.open('https://github.com/rayantakka', '_blank', 'noopener,noreferrer')
+    }
+  ];
+
+  let cmdFiltered = COMMANDS.slice();
+  let cmdSelected = 0;
+
+  const isPaletteOpen = () => Boolean(cmdBackdrop && cmdBackdrop.classList.contains('is-open'));
+
+  const closePalette = () => {
+    if (!cmdBackdrop) return;
+    cmdBackdrop.classList.remove('is-open');
+    cmdBackdrop.setAttribute('aria-hidden', 'true');
+  };
+
+  const renderCmdList = () => {
+    if (!cmdList) return;
+    if (!cmdFiltered.length) {
+      cmdList.innerHTML = '<div class="cmd-empty">No matching commands.</div>';
+      return;
+    }
+    cmdList.innerHTML = cmdFiltered
+      .map(
+        (cmd, i) => `
+          <button type="button" class="cmd-item${i === cmdSelected ? ' is-selected' : ''}" role="option" aria-selected="${i === cmdSelected}" data-idx="${i}">
+            <span>${cmd.label}</span>
+            <span class="cmd-item-hint">${cmd.hint}</span>
+          </button>
+        `
+      )
+      .join('');
+  };
+
+  const runSelectedCmd = (idx) => {
+    const cmd = cmdFiltered[idx];
+    if (!cmd) return;
+    closePalette();
+    cmd.run();
+  };
+
+  const openPalette = () => {
+    if (!cmdBackdrop || !cmdInput) return;
+    cmdInput.value = '';
+    cmdFiltered = COMMANDS.slice();
+    cmdSelected = 0;
+    renderCmdList();
+    cmdBackdrop.classList.add('is-open');
+    cmdBackdrop.setAttribute('aria-hidden', 'false');
+    void cmdBackdrop.offsetWidth;
+    cmdInput.focus();
+    setTimeout(() => cmdInput.focus(), 40);
+  };
+
+  if (cmdTrigger) {
+    cmdTrigger.addEventListener('click', openPalette);
+  }
+
+  if (cmdBackdrop) {
+    cmdBackdrop.addEventListener('click', (event) => {
+      if (event.target === cmdBackdrop) closePalette();
+    });
+  }
+
+  if (cmdInput) {
+    cmdInput.addEventListener('input', () => {
+      const q = cmdInput.value.trim().toLowerCase();
+      cmdFiltered = q
+        ? COMMANDS.filter((c) => `${c.label} ${c.keywords} ${c.hint}`.toLowerCase().includes(q))
+        : COMMANDS.slice();
+      cmdSelected = 0;
+      renderCmdList();
+    });
+  }
+
+  if (cmdList) {
+    cmdList.addEventListener('click', (event) => {
+      const item = event.target.closest('.cmd-item');
+      if (!item) return;
+      runSelectedCmd(Number(item.dataset.idx));
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.key;
+    const isModK = (event.metaKey || event.ctrlKey) && key.toLowerCase() === 'k';
+
+    if (isModK) {
+      event.preventDefault();
+      if (isPaletteOpen()) closePalette();
+      else openPalette();
+      return;
+    }
+
+    if (isPaletteOpen()) {
+      if (key === 'Escape') {
+        event.preventDefault();
+        closePalette();
+      } else if (key === 'ArrowDown') {
+        event.preventDefault();
+        if (cmdFiltered.length) {
+          cmdSelected = (cmdSelected + 1) % cmdFiltered.length;
+          renderCmdList();
+        }
+      } else if (key === 'ArrowUp') {
+        event.preventDefault();
+        if (cmdFiltered.length) {
+          cmdSelected = (cmdSelected - 1 + cmdFiltered.length) % cmdFiltered.length;
+          renderCmdList();
+        }
+      } else if (key === 'Enter') {
+        event.preventDefault();
+        runSelectedCmd(cmdSelected);
+      }
+      return;
+    }
+
+    // Ignore single-key shortcuts when focused on inputs or modifiers pressed
+    const tag = document.activeElement?.tagName;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (key.toLowerCase() === 't') {
+      toggleTheme(true);
+    } else if (key.toLowerCase() === 'c') {
+      copyEmail();
+    } else if (key === 'ArrowRight' && nextBtn) {
+      nextBtn.click();
+    } else if (key === 'ArrowLeft' && prevBtn) {
+      prevBtn.click();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (lastSimState) drawConvergenceChart(lastSimState);
+    if (redrawQuotingChart) redrawQuotingChart();
   });
 
   renderPuzzle(0);

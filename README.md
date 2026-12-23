@@ -4,14 +4,15 @@ Personal portfolio site for **Rayan Takka**, hosted on GitHub Pages (`master` br
 
 ## Structure
 
-- `index.html` — Single-page profile, experience, education, skills, interactive 4-puzzle quant brainteaser deck, SEO metadata, and JSON-LD schema
-- `css/style.css` — Dark-first theme with light-mode toggle, sticky profile rail, spotlight card hover, and print stylesheet
-- `js/main.js` — Scroll progress, scroll-reveal animations, theme persistence, one-click email copy, and HiDPI Monte Carlo convergence sparkline
+- `index.html` — Profile, experience, education, skills, interactive RFQ quoting intuition widget, 4-puzzle quant brainteaser deck, `⌘K` command palette, SEO metadata, and JSON-LD schema
+- `cv/index.html` — Permanent `/cv` redirect (`https://rayantakka.github.io/cv`) pointing to `RayanTakkaCV.pdf` on Google Drive
+- `css/style.css` — Dark-first theme with light-mode toggle, compact sticky rail, spotlight card hover, and print stylesheet
+- `js/main.js` — Scroll progress, reveal animations, theme persistence, email copy, command palette + keyboard shortcuts, RFQ quoting canvas, and Monte Carlo convergence chart
 - `img/` — Portrait (`rayan-takka.webp` / `rayan-takka.jpg`) and `1200×630` Open Graph share card (`og-card.png`)
+- `.github/workflows/check-links.yml` — Automated JS check and weekly Google Drive CV link & public-access monitor
 - `404.html`, `favicon.svg`, `robots.txt`, `sitemap.xml`
 
-## Updating the CV Link
+## Updating the CV
 
-The **View CV / Download Latest CV** buttons link directly to `RayanTakkaCV.pdf` in Google Drive.
-
-To update your CV without changing the URL on this site, open `RayanTakkaCV.pdf` in Google Drive → **More actions (`⋮`) → File information → Manage versions → Upload new version**. That preserves the same file ID and public link automatically.
+- **Recommended (no code change needed):** In Google Drive, right-click `RayanTakkaCV.pdf` → **File information → Manage versions → Upload new version** (or upload a file with the exact same name without deleting the old one first). The file ID and public link stay identical.
+- **If you upload under a new file ID:** Make the new file viewable by anyone with the link and update the single URL in `cv/index.html`.

@@ -1,0 +1,44 @@
+name: Site Health & CV Link Check
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    # Weekly Monday 09:00 UTC check to catch broken/private Drive links
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Syntax-check JavaScript
+        run: node --check js/main.js
+
+      - name: Verify Google Drive CV link is live and publicly readable
+        run: |
+          set -euo pipefail
+          CV_URL=$(grep -oE 'https://drive\.google\.com/file/d/[^"'\'' ]+' cv/index.html | head -n 1)
+          if [ -z "$CV_URL" ]; then
+            echo "::error::Could not extract Google Drive CV URL from cv/index.html"
+            exit 1
+          fi
+          echo "Checking CV URL: $CV_URL"
+          RESULT=$(curl -sS -L -A "Mozilla/5.0" -o /dev/null -w "%{http_code} %{url_effective}" "$CV_URL")
+          STATUS=$(echo "$RESULT" | awk '{print $1}')
+          FINAL_URL=$(echo "$RESULT" | awk '{print $2}')
+          echo "HTTP status: $STATUS"
+          echo "Effective URL: $FINAL_URL"
+
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::CV URL returned HTTP $STATUS (expected 200)"
+            exit 1
+          fi
+          if echo "$FINAL_URL" | grep -q "accounts\.google\.com"; then
+            echo "::error::CV URL redirected to Google Sign-In — file is private! Set sharing to 'Anyone with the link'."
+            exit 1
+          fi
+          echo "CV link verified live and publicly accessible."

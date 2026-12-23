@@ -92,10 +92,21 @@
           <a href="#experience">Experience</a>
           <a href="#education">Education</a>
           <a href="#skills">Skills</a>
+          <a href="#quoting">Quoting</a>
           <a href="#brainteaser">Brainteaser</a>
         </div>
 
         <div class="header-actions">
+          <button
+            id="cmd-trigger"
+            type="button"
+            class="kbd-btn"
+            aria-label="Open command palette"
+            title="Quick commands (⌘K / Ctrl+K)"
+          >
+            <span>⌘K</span>
+          </button>
+
           <button
             id="theme-toggle"
             type="button"
@@ -121,7 +132,7 @@
 
           <a
             id="nav-cv-link"
-            href="https://drive.google.com/file/d/163e3kgiwN2cDeBt57oC-Y6W5g-uGqbcF/view?usp=sharing"
+            href="cv/"
             class="btn-primary"
             target="_blank"
             rel="noopener noreferrer"
@@ -159,7 +170,7 @@
 
         <a
           id="sidebar-cv-link"
-          href="https://drive.google.com/file/d/163e3kgiwN2cDeBt57oC-Y6W5g-uGqbcF/view?usp=sharing"
+          href="cv/"
           class="btn-primary profile-cta"
           target="_blank"
           rel="noopener noreferrer"
@@ -414,6 +425,69 @@
         </div>
       </section>
 
+      <section id="quoting" class="surface-card section-block reveal reveal-delay-2" aria-labelledby="quoting-heading">
+        <div class="section-header">
+          <h2 id="quoting-heading" class="section-title">RFQ Quoting Intuition</h2>
+          <span class="section-kicker">Textbook Spread vs. Hit-Rate</span>
+        </div>
+
+        <p class="quoting-intro">
+          A classic systematic market-making tradeoff: quoting wider improves per-fill margin but lowers fill probability. Adjust adverse selection and inventory skew to watch the optimal quote <span class="math-inline">s*</span> shift live.
+        </p>
+
+        <div class="quoting-kpis">
+          <div class="kpi-box">
+            <p class="kpi-label">Optimal Quote s*</p>
+            <p id="kpi-opt-spread" class="kpi-value is-emerald">+5.28 bps</p>
+          </div>
+          <div class="kpi-box">
+            <p class="kpi-label">Hit Rate p(s*)</p>
+            <p id="kpi-hit-rate" class="kpi-value is-accent">33.1%</p>
+          </div>
+          <div class="kpi-box">
+            <p class="kpi-label">Expected Edge</p>
+            <p id="kpi-exp-edge" class="kpi-value">+1.42 bps</p>
+          </div>
+        </div>
+
+        <div class="quoting-chart-wrap">
+          <canvas id="quoting-chart" aria-label="Interactive chart of RFQ hit rate and expected edge versus quoted spread"></canvas>
+        </div>
+
+        <div class="sim-legend">
+          <span class="legend-items">
+            <span class="legend-item"><span class="legend-line" style="background: var(--emerald);"></span>Expected Edge U(s)</span>
+            <span class="legend-item"><span class="legend-line is-dashed" style="border-top-color: var(--accent);"></span>Hit Rate p(s)</span>
+          </span>
+          <span>Spread s (bps)</span>
+        </div>
+
+        <div class="quoting-controls">
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="slider-toxicity" class="slider-label">Adverse Selection (c)</label>
+              <span id="val-toxicity" class="slider-val">1.00 bps</span>
+            </div>
+            <input id="slider-toxicity" class="range-slider" type="range" min="0" max="3" step="0.1" value="1">
+            <span class="slider-hint">Higher expected markout pushes quotes wider.</span>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="slider-skew" class="slider-label">Inventory Skew (γq)</label>
+              <span id="val-skew" class="slider-val">0.00 bps</span>
+            </div>
+            <input id="slider-skew" class="range-slider" type="range" min="-2.5" max="2.5" step="0.1" value="0">
+            <span class="slider-hint">Positive axe tightens quotes to recycle risk faster.</span>
+          </div>
+        </div>
+
+        <div class="quoting-footer">
+          <span>Model: <span class="math-inline">U(s) = (s − c + γq) · p(s)</span>, logistic <span class="math-inline">p(s)</span></span>
+          <button id="quoting-reset" type="button" class="btn-ghost">Reset</button>
+        </div>
+      </section>
+
       <section id="brainteaser" class="surface-card section-block reveal reveal-delay-3" aria-labelledby="brainteaser-heading">
         <div class="section-header">
           <h2 id="brainteaser-heading" class="section-title">Quant Brainteaser</h2>
@@ -510,14 +584,33 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p>&copy; <span id="year">2026</span> Rayan Takka</p>
+      <p>&copy; <span id="year">2026</span> Rayan Takka · Press <span class="math-inline">⌘K</span> for quick commands</p>
       <div class="footer-links">
-        <a href="https://drive.google.com/file/d/163e3kgiwN2cDeBt57oC-Y6W5g-uGqbcF/view?usp=sharing" target="_blank" rel="noopener noreferrer">CV (PDF)</a>
+        <a href="cv/" target="_blank" rel="noopener noreferrer">CV (PDF)</a>
         <a href="https://www.linkedin.com/in/rayantakka" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         <a href="https://github.com/rayantakka" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </div>
   </footer>
+
+  <!-- Command Palette (⌘K / Ctrl+K) -->
+  <div id="cmd-backdrop" class="cmd-backdrop" role="dialog" aria-modal="true" aria-labelledby="cmd-input" aria-hidden="true">
+    <div class="cmd-dialog">
+      <div class="cmd-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="cmd-input" class="cmd-input" type="text" placeholder="Type a command or jump to a section…" autocomplete="off" spellcheck="false">
+        <span class="cmd-esc">ESC</span>
+      </div>
+      <div id="cmd-list" class="cmd-list" role="listbox"></div>
+      <div class="cmd-footer">
+        <span>↑↓ navigate · ↵ run</span>
+        <span>T theme · C copy email · ←→ puzzles</span>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
