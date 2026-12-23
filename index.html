@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0d12">
   <meta name="google-site-verification" content="DNSnshmsekQa7z9X8UqL-y6DImUQL14C1DFk5I9g8hs">
   <title>Rayan Takka — Credit Algo Trading Strategist</title>
   <meta name="description" content="Rayan Takka — Credit Algo Trading Strategist (EUR IG Cash Bonds) at Bank of America in London. Systematic market making, quantitative finance, and algorithmic pricing.">
@@ -20,6 +21,10 @@
 <body>
   <a href="#main-content" class="skip-link">Skip to content</a>
 
+  <div class="scroll-progress" aria-hidden="true">
+    <div id="scroll-progress-bar" class="scroll-progress-bar"></div>
+  </div>
+
   <header class="site-header">
     <div class="header-inner">
       <a href="#top" class="brand">
@@ -32,6 +37,7 @@
           <a href="#experience">Experience</a>
           <a href="#education">Education</a>
           <a href="#skills">Skills</a>
+          <a href="#brainteaser">Brainteaser</a>
         </div>
         <a
           id="nav-cv-link"
@@ -54,9 +60,9 @@
 
   <div id="top" class="page-shell">
     <aside class="profile-rail" aria-label="Profile overview">
-      <section class="profile-card">
+      <section class="surface-card profile-card reveal">
         <div class="avatar-wrap">
-          <img src="img/Rayan_Takka.png" alt="Portrait of Rayan Takka" width="132" height="132">
+          <img src="img/rayan-takka.jpg" alt="Portrait of Rayan Takka" width="136" height="136">
         </div>
 
         <h1 class="profile-name">Rayan Takka</h1>
@@ -64,7 +70,7 @@
         <p class="profile-org">Bank of America · EUR IG Cash Bonds</p>
 
         <p class="profile-bio">
-          Quantitative strategist focused on systematic market-making research, automated RFQ pricing, portfolio trading, and risk analytics in European Investment Grade Credit. Previously at Barclays CIB, with prior internships at BNP Paribas CIB and Société Générale CIB.
+          Quantitative strategist in London focused on systematic credit market making, automated pricing, and risk analytics. Previously at Barclays CIB, with prior internships at BNP Paribas CIB and Société Générale CIB.
         </p>
 
         <a
@@ -120,7 +126,7 @@
         </ul>
       </section>
 
-      <section class="rail-card" aria-label="Languages and interests">
+      <section class="surface-card rail-card reveal reveal-delay-1" aria-label="Languages and interests">
         <h2 class="rail-heading">Languages</h2>
         <ul class="language-list">
           <li>
@@ -148,7 +154,7 @@
     </aside>
 
     <main id="main-content" class="content-column">
-      <section id="experience" class="section-block" aria-labelledby="experience-heading">
+      <section id="experience" class="surface-card section-block reveal" aria-labelledby="experience-heading">
         <div class="section-header">
           <h2 id="experience-heading" class="section-title">Experience</h2>
           <span class="section-kicker">2021 – Present</span>
@@ -167,11 +173,9 @@
                 <span class="date-range">Aug 2025 – Present</span>
               </div>
               <ul class="bullet-list">
-                <li><strong>Scope:</strong> Systematic market-making research, automated pricing, and PnL/risk analytics for EUR IG Cash Bonds across algo RFQ market making, Portfolio Trading (PT), and electronic sweeps.</li>
-                <li><strong>Client Toxicity &amp; RFQ Quoting:</strong> Researched and deployed an optimal client toxicity segmentation model for EUR IG RFQs, increasing algo done volume by ~15% while preserving execution flow quality and maintaining neutral adverse selection exposure.</li>
-                <li><strong>Risk Recycling &amp; Post-Trade PT Detection:</strong> Built the quantitative framework to measure desk risk recycling (key KPI tracked by senior management) and engineered detection logic to identify away Portfolio Trades across both missed inquiries and unseen market executions.</li>
-                <li><strong>Factor Risk &amp; Inventory Pricing:</strong> Designed and deployed a factor-based risk charge aligning desk inventory exposure with live factor profitability, directly informing automated quoting and inventory skewing.</li>
-                <li><strong>Desk Analytics &amp; Recognition:</strong> Built the desk’s core Python / kdb+ production analytics suite (P&amp;L attribution, alpha diagnostics, pricing and risk monitoring), replacing fragmented scripts and spreadsheets for daily trader use; awarded the <strong>ICAR Star Award</strong> for full-year desk impact.</li>
+                <li>Systematic market-making research, automated RFQ pricing, and portfolio trading analytics</li>
+                <li>Client toxicity modeling and factor-based risk pricing for inventory skewing</li>
+                <li>Risk recycling metrics, away portfolio trade detection, and Python / kdb+ desk analytics</li>
               </ul>
             </div>
           </article>
@@ -188,19 +192,19 @@
                 <span class="date-range">Feb 2024 – Jul 2025</span>
               </div>
               <ul class="bullet-list">
-                <li><strong>Alpha Research &amp; Productionization:</strong> Developed Momentum and Flow Imbalance alpha features for systematic credit algo pricing, and engineered an end-to-end framework for signal calibration, backtesting, and production deployment.</li>
-                <li><strong>Beta Risk &amp; Algo Cost Model:</strong> Researched, implemented, and validated a production algo cost framework for beta risk management, directly governing automated trade pricing and hedging charges.</li>
-                <li><strong>Markout &amp; Trade Charge Calibration:</strong> Performed statistical analysis of Seen/Done RFQ markouts to recalibrate trade charges and client tiering across electronic credit flow.</li>
+                <li>Momentum and flow-imbalance alpha research and production signal deployment</li>
+                <li>Beta risk and algo cost modeling for automated pricing and hedging</li>
+                <li>RFQ markout analysis for trade charge calibration and client tiering</li>
               </ul>
             </div>
 
             <div class="role-block">
               <div class="role-header">
-                <h4 class="role-title">Quant Intern – eCredit SM&amp;D (Systematic Market Making)</h4>
+                <h4 class="role-title">Quant Intern – eCredit SM&amp;D</h4>
                 <span class="date-range">Jun 2023 – Dec 2023</span>
               </div>
               <ul class="bullet-list">
-                <li>Built RFQ chance-to-fill (hit-rate) curves and quantified the impact of axe streaming on seen inquiry and fill probability across systematic credit market making (CDS indices, ETFs, cash bonds, and portfolios).</li>
+                <li>RFQ hit-rate modeling and axe streaming impact analysis in systematic credit market making</li>
               </ul>
             </div>
           </article>
@@ -217,7 +221,7 @@
                 <span class="date-range">Apr 2022 – Aug 2022</span>
               </div>
               <ul class="bullet-list">
-                <li>Researched, implemented, backtested, and optimized multi-asset systematic investment strategies, performing quantitative analysis of high-frequency market data to identify optimal solutions.</li>
+                <li>Research, backtesting, and optimization of multi-asset systematic strategies using high-frequency data</li>
               </ul>
             </div>
           </article>
@@ -234,14 +238,14 @@
                 <span class="date-range">Sep 2021 – Mar 2022</span>
               </div>
               <ul class="bullet-list">
-                <li>Supported the Euro Govies and Inflation trading desk in the quotation and hedging of European government bonds, and developed relative value and risk monitoring tools.</li>
+                <li>Quotation and hedging on the Euro Govies &amp; Inflation desk; relative value and risk monitoring tools</li>
               </ul>
             </div>
           </article>
         </div>
       </section>
 
-      <section id="education" class="section-block" aria-labelledby="education-heading">
+      <section id="education" class="surface-card section-block reveal reveal-delay-1" aria-labelledby="education-heading">
         <div class="section-header">
           <h2 id="education-heading" class="section-title">Education</h2>
           <span class="section-kicker">Academic Background</span>
@@ -286,7 +290,7 @@
         </div>
       </section>
 
-      <section id="skills" class="section-block" aria-labelledby="skills-heading">
+      <section id="skills" class="surface-card section-block reveal reveal-delay-2" aria-labelledby="skills-heading">
         <div class="section-header">
           <h2 id="skills-heading" class="section-title">Skills</h2>
           <span class="section-kicker">Domain &amp; Technical</span>
@@ -320,6 +324,87 @@
           </div>
         </div>
       </section>
+
+      <section id="brainteaser" class="surface-card section-block reveal reveal-delay-3" aria-labelledby="brainteaser-heading">
+        <div class="section-header">
+          <h2 id="brainteaser-heading" class="section-title">Quant Brainteaser</h2>
+          <span class="section-kicker">Probability · Fair Coin</span>
+        </div>
+
+        <div class="brainteaser-prompt">
+          <div class="coin-stage" aria-hidden="true">
+            <div id="brainteaser-coin" class="coin">H</div>
+          </div>
+          <div>
+            <p class="brainteaser-question">
+              What is the expected number of flips to get 2 heads in a row with a fair coin?
+            </p>
+            <p class="brainteaser-sub">
+              Think through the recursion first, then reveal the derivation or run a quick Monte Carlo check.
+            </p>
+          </div>
+        </div>
+
+        <div class="brainteaser-actions">
+          <button
+            id="brainteaser-toggle"
+            type="button"
+            class="btn-primary"
+            aria-expanded="false"
+            aria-controls="brainteaser-answer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="brainteaser-toggle-label">Reveal Answer</span>
+          </button>
+
+          <button id="brainteaser-simulate" type="button" class="btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            <span>Simulate 10,000 Trials</span>
+          </button>
+        </div>
+
+        <div id="brainteaser-sim-output" class="sim-output" aria-live="polite">
+          <span id="brainteaser-sim-metric" class="sim-metric"></span>
+          <span id="brainteaser-sim-seq" class="sim-seq"></span>
+        </div>
+
+        <div id="brainteaser-answer" class="answer-drawer">
+          <div class="answer-drawer-inner">
+            <div class="answer-box">
+              <div class="answer-headline">
+                <span class="answer-badge">E = 6 flips</span>
+                <h3 class="answer-title">Two-State Markov Recursion</h3>
+              </div>
+              <div class="answer-steps">
+                <p>
+                  Let <span class="math-inline">E</span> be the expected flips from scratch, and <span class="math-inline">E₁</span> the expected additional flips given we just flipped one Head.
+                </p>
+                <p>
+                  From scratch, we use 1 flip: with probability ½ we get Tails (reset to <span class="math-inline">E</span>), and with probability ½ we get Heads (move to <span class="math-inline">E₁</span>):<br>
+                  <span class="math-inline">E = 1 + ½E + ½E₁</span>
+                </p>
+                <p>
+                  From 1 Head, we use 1 flip: with probability ½ we get a second Head (done: 0 remaining), and with probability ½ we get Tails (reset to <span class="math-inline">E</span>):<br>
+                  <span class="math-inline">E₁ = 1 + ½(0) + ½E</span>
+                </p>
+                <p>
+                  Substituting <span class="math-inline">E₁</span> into the first equation gives <span class="math-inline">E = 1 + ½E + ½(1 + ½E) = 3/2 + ¾E</span>, so <span class="math-inline">¼E = 3/2</span> and therefore <span class="math-inline">E = 6</span>.
+                </p>
+              </div>
+              <p class="answer-note">
+                Generalization: for <span class="math-inline">n</span> consecutive heads on a fair coin, <span class="math-inline">Eₙ = 2ⁿ⁺¹ − 2</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -334,8 +419,6 @@
     </div>
   </footer>
 
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-  </script>
+  <script src="js/main.js" defer></script>
 </body>
 </html>
